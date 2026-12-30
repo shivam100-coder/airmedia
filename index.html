@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#080c12" />
+  <title>AirMedia Server — Wireless Media Player</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080c12'/%3E%3Cpath d='M16 20l22 14-22 14z' fill='%2322d3ee'/%3E%3Cpath d='M42 22a14 14 0 010 20M48 16a22 22 0 010 32' stroke='%2367e8f9' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M5 5l11 7-11 7V5z" fill="#22d3ee"/>
+            <path d="M17.5 8.5a5 5 0 010 7" stroke="#67e8f9" stroke-width="2" stroke-linecap="round"/>
+            <path d="M20 6a8.5 8.5 0 010 12" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">AirMedia</div>
+          <div class="brand-sub">LOCAL STREAMING</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main navigation">
+        <button type="button" class="nav-item active" data-section="dashboard">
+          <span class="nav-icon">&#9635;</span> Dashboard
+        </button>
+        <button type="button" class="nav-item" data-section="all">
+          <span class="nav-icon">&#9783;</span> All Media
+        </button>
+        <button type="button" class="nav-item" data-section="video">
+          <span class="nav-icon">&#9654;</span> Videos
+        </button>
+        <button type="button" class="nav-item" data-section="image">
+          <span class="nav-icon">&#9634;</span> Photos
+        </button>
+        <button type="button" class="nav-item" data-section="audio">
+          <span class="nav-icon">&#9835;</span> Music
+        </button>
+        <div class="nav-divider"></div>
+        <button type="button" class="nav-item" data-section="favorites">
+          <span class="nav-icon">&#9829;</span> Favorites
+        </button>
+        <button type="button" class="nav-item" data-section="recent">
+          <span class="nav-icon">&#8634;</span> Recently Played
+        </button>
+        <button type="button" class="nav-item" data-section="settings">
+          <span class="nav-icon">&#9881;</span> Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="conn-pill" id="sidebarConnPill">
+          <span class="status-dot" id="sidebarStatusDot"></span>
+          <span id="sidebarStatusText">Disconnected</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnSidebarDisconnect" hidden>Disconnect</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <button type="button" class="icon-btn mobile-menu-btn" id="btnMobileMenu" aria-label="Toggle menu">&#9776;</button>
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">&#128269;</span>
+          <input type="search" id="searchInput" placeholder="Search videos, photos, music, artist, or album..." autocomplete="off" />
+        </div>
+        <div class="topbar-actions">
+          <span class="badge-pill" id="topConnBadge">
+            <span class="status-dot" id="topStatusDot"></span>
+            <span id="topStatusText">Disconnected</span>
+          </span>
+          <button type="button" class="btn btn-outline btn-sm" id="btnReconnect">Reconnect</button>
+        </div>
+      </header>
+
+      <!-- Mid-session Disconnect Banner -->
+      <div class="offline-banner" id="offlineBanner" hidden>
+        <span>Connection to your phone server was interrupted. Make sure Wi-Fi is on and AirMedia Server is running.</span>
+        <button type="button" class="btn btn-outline btn-sm" id="btnOfflineRetry">Retry Now</button>
+      </div>
+
+      <!-- Content Root -->
+      <main class="content" id="contentRoot">
+        <!-- Pairing / Connect Screen -->
+        <section class="connect-view" id="connectView">
+          <div class="connect-card">
+            <div class="connect-hero">
+              <div class="brand-mark lg" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none">
+                  <path d="M5 5l11 7-11 7V5z" fill="#22d3ee"/>
+                  <path d="M17.5 8.5a5 5 0 010 7" stroke="#67e8f9" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M20 6a8.5 8.5 0 010 12" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
+                </svg>
+              </div>
+              <h1>Connect to AirMedia Server</h1>
+              <p>Stream videos, photos, and music directly from your Android phone over local Wi-Fi — no cables, no cloud uploads.</p>
+            </div>
+
+            <div class="mixed-content-alert" id="mixedContentAlert" hidden>
+              <strong>HTTPS to Local HTTP Notice:</strong> This page is loaded over HTTPS. If your browser blocks connecting to your phone's local HTTP IP, open your phone URL directly in a new tab:
+              <a id="directPhoneLink" href="#" rel="noopener noreferrer">Open Phone Server</a>
+            </div>
+
+            <form id="connectForm" class="connect-form" novalidate>
+              <div class="field">
+                <label for="serverUrlInput">Android Server URL</label>
+                <input type="url" id="serverUrlInput" placeholder="http://192.168.1.100:8765" required />
+                <span class="hint">Shown on your phone after tapping Start Server. Never hardcoded.</span>
+              </div>
+
+              <div class="field">
+                <label for="pinInput">6-Digit Pairing PIN</label>
+                <input type="text" id="pinInput" inputmode="numeric" maxlength="7" placeholder="e.g. 482 910" autocomplete="one-time-code" />
+                <span class="hint">Or scan the QR code on your phone to pair automatically without typing the PIN.</span>
+              </div>
+
+              <div class="connect-status-box" id="connectFeedback" hidden></div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn-outline" id="btnTestConnection">Test Connection</button>
+                <button type="submit" class="btn btn-primary" id="btnConnectSubmit">Pair &amp; Open Library</button>
+              </div>
+            </form>
+
+            <div class="connect-notes">
+              <div><strong>Same Wi-Fi required:</strong> Guest Wi-Fi, AP isolation, firewalls, or VPNs can block phone-to-laptop traffic.</div>
+              <div><strong>Local HTTP notice:</strong> Streams stay on your LAN without cloud storage, but local HTTP is unencrypted. Use trusted private networks only.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Authenticated Views -->
+        <section class="workspace-view" id="workspaceView" hidden>
+          <div class="view-header">
+            <div>
+              <h2 id="viewTitle">Dashboard</h2>
+              <p class="view-subtitle" id="viewSubtitle">Connected to your Android device</p>
+            </div>
+            <div class="controls-bar" id="libraryControls" hidden>
+              <select id="sortSelect" aria-label="Sort media">
+                <option value="date">Date Added</option>
+                <option value="name">Name</option>
+                <option value="size">File Size</option>
+                <option value="type">File Type</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" id="btnSortOrder" title="Toggle sort order">Desc &#8595;</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnRefreshLibrary">&#8635; Refresh</button>
+            </div>
+          </div>
+
+          <!-- Quick Category Filter Pills -->
+          <div class="filter-pills" id="quickFilterPills" hidden>
+            <button type="button" class="pill-btn" data-filter="all">All</button>
+            <button type="button" class="pill-btn" data-filter="video">Videos</button>
+            <button type="button" class="pill-btn" data-filter="image">Photos</button>
+            <button type="button" class="pill-btn" data-filter="audio">Music</button>
+          </div>
+
+          <!-- Dashboard Panels -->
+          <div id="dashboardContainer">
+            <div class="stats-grid">
+              <div class="stat-card" data-jump="video" role="button" tabindex="0">
+                <div class="stat-label">Videos</div>
+                <div class="stat-value" id="statVideos">—</div>
+              </div>
+              <div class="stat-card" data-jump="image" role="button" tabindex="0">
+                <div class="stat-label">Photos</div>
+                <div class="stat-value" id="statImages">—</div>
+              </div>
+              <div class="stat-card" data-jump="audio" role="button" tabindex="0">
+                <div class="stat-label">Music Tracks</div>
+                <div class="stat-value" id="statAudio">—</div>
+              </div>
+              <div class="stat-card" data-jump="settings" role="button" tabindex="0">
+                <div class="stat-label">Connection</div>
+                <div class="stat-value stat-value-sm" id="statConn">Connected</div>
+              </div>
+            </div>
+
+            <div class="panel-header">
+              <h3>Recently Added</h3>
+              <button type="button" class="link-btn" data-jump="all">View all &#8594;</button>
+            </div>
+            <div class="media-grid" id="recentAddedGrid"></div>
+
+            <div class="panel-header">
+              <h3>Recently Played</h3>
+              <button type="button" class="link-btn" data-jump="recent">View history &#8594;</button>
+            </div>
+            <div class="media-grid" id="recentPlayedDashGrid"></div>
+          </div>
+
+          <!-- Media Grid View -->
+          <div id="mediaContainer" hidden>
+            <div class="media-grid" id="mediaGrid"></div>
+            <div class="pagination-bar" id="paginationBar" hidden>
+              <button type="button" class="btn btn-outline btn-sm" id="btnPrevPage">&#8592; Previous</button>
+              <span id="pageIndicator">Page 1 of 1</span>
+              <button type="button" class="btn btn-outline btn-sm" id="btnNextPage">Next &#8594;</button>
+            </div>
+          </div>
+
+          <!-- Settings View -->
+          <div id="settingsContainer" hidden>
+            <div class="settings-grid">
+              <div class="settings-card">
+                <h3>Server Connection</h3>
+                <div class="field">
+                  <label for="settingsServerUrl">Android Server URL</label>
+                  <input type="url" id="settingsServerUrl" placeholder="http://192.168.1.100:8765" />
+                </div>
+                <div class="form-actions">
+                  <button type="button" class="btn btn-outline btn-sm" id="btnSettingsTest">Test Connection</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btnSettingsSaveUrl">Save &amp; Switch Server</button>
+                  <button type="button" class="btn btn-danger btn-sm" id="btnSettingsDisconnect">Disconnect</button>
+                </div>
+                <p class="hint" id="settingsServerInfo">Status: —</p>
+              </div>
+
+              <div class="settings-card">
+                <h3>Local Browser Data</h3>
+                <p class="hint">Favorites, playback positions, and recently played history are stored only in this browser. Pairing tokens stay strictly in memory and are never saved to localStorage.</p>
+                <div class="form-actions">
+                  <button type="button" class="btn btn-outline btn-sm" id="btnClearHistory">Clear History</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btnClearFavorites">Clear Favorites</button>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <h3>Keyboard Shortcuts</h3>
+                <ul class="shortcut-list">
+                  <li><kbd>Space</kbd> Play / Pause video or music</li>
+                  <li><kbd>&#8592;</kbd> / <kbd>&#8594;</kbd> Seek video or switch photo</li>
+                  <li><kbd>&#8593;</kbd> / <kbd>&#8595;</kbd> Adjust video volume</li>
+                  <li><kbd>F</kbd> Fullscreen video or photo</li>
+                  <li><kbd>M</kbd> Mute / Unmute</li>
+                  <li><kbd>+</kbd> / <kbd>-</kbd> Zoom photo (or mouse wheel)</li>
+                  <li><kbd>Esc</kbd> Close player or viewer</li>
+                </ul>
+              </div>
+
+              <div class="settings-card">
+                <h3>Network &amp; Security Notes</h3>
+                <p class="hint">Both devices must be reachable on the same local Wi-Fi network. If hosted on GitHub Pages (HTTPS), some browsers block plain HTTP requests to local IPs due to mixed-content rules; in that case open the embedded web interface directly at your phone's http://IP:port URL.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Video Player Modal -->
+  <div class="modal-overlay" id="videoModal" hidden>
+    <div class="video-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h3 id="videoTitle">Video</h3>
+          <div class="meta-line" id="videoMeta">—</div>
+        </div>
+        <div class="modal-header-actions">
+          <a class="icon-btn" id="btnVideoDownload" download title="Download video" aria-label="Download video">&#8681;</a>
+          <button type="button" class="icon-btn" id="btnVideoFav" title="Toggle Favorite">&#9825;</button>
+          <button type="button" class="icon-btn" id="btnCloseVideo" aria-label="Close video player">&#10005;</button>
+        </div>
+      </div>
+      <div class="video-stage" id="videoStage">
+        <video id="videoElement" controls playsinline preload="metadata"></video>
+        <div class="media-spinner" id="videoSpinner" hidden aria-label="Buffering"></div>
+        <div class="video-error-banner" id="videoErrorBanner" hidden></div>
+      </div>
+      <div class="video-controls-bar">
+        <div class="btn-group">
+          <button type="button" class="btn btn-outline btn-sm" id="btnPrevVideo">&#8592; Prev</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnNextVideo">Next &#8594;</button>
+          <span class="counter-label" id="videoCounter"></span>
+        </div>
+        <div class="btn-group">
+          <label class="inline-label" for="videoSpeedSelect">Speed</label>
+          <select id="videoSpeedSelect">
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+          <button type="button" class="btn btn-outline btn-sm" id="btnVideoPip">PiP</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnVideoFullscreen">Fullscreen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Lightbox Modal -->
+  <div class="modal-overlay" id="photoModal" hidden>
+    <div class="photo-modal-card" id="photoModalCard">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h3 id="photoTitle">Photo</h3>
+          <div class="meta-line" id="photoMeta">—</div>
+        </div>
+        <div class="modal-header-actions">
+          <span class="counter-label" id="photoCounter"></span>
+          <a class="icon-btn" id="btnPhotoDownload" download title="Download photo" aria-label="Download photo">&#8681;</a>
+          <button type="button" class="icon-btn" id="btnPhotoFav" title="Toggle Favorite">&#9825;</button>
+          <button type="button" class="icon-btn" id="btnZoomOut" title="Zoom out">−</button>
+          <button type="button" class="icon-btn" id="btnZoomReset" title="Reset zoom">1:1</button>
+          <button type="button" class="icon-btn" id="btnZoomIn" title="Zoom in">+</button>
+          <button type="button" class="icon-btn" id="btnPhotoFullscreen" title="Fullscreen">&#x26F6;</button>
+          <button type="button" class="icon-btn" id="btnClosePhoto" aria-label="Close photo viewer">&#10005;</button>
+        </div>
+      </div>
+      <div class="photo-stage" id="photoStage">
+        <button type="button" class="stage-nav left" id="btnPrevPhoto" aria-label="Previous photo">&#8249;</button>
+        <div class="photo-frame" id="photoFrame">
+          <img id="photoElement" alt="Full resolution preview" draggable="false" />
+          <div class="photo-loading" id="photoLoading">Loading original…</div>
+        </div>
+        <button type="button" class="stage-nav right" id="btnNextPhoto" aria-label="Next photo">&#8250;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Persistent Music Player Dock -->
+  <div class="music-dock" id="musicDock" hidden>
+    <audio id="audioElement" preload="metadata"></audio>
+    <div class="music-track">
+      <img id="musicArtwork" class="music-art" alt="Album art" hidden />
+      <div id="musicArtFallback" class="music-art fallback">&#9835;</div>
+      <div class="music-info">
+        <div id="musicTitle" class="music-title">Not playing</div>
+        <div id="musicArtist" class="music-artist">—</div>
+      </div>
+      <button type="button" class="icon-btn" id="btnMusicFav" title="Toggle Favorite">&#9825;</button>
+    </div>
+
+    <div class="music-center">
+      <div class="music-buttons">
+        <button type="button" class="icon-btn sm" id="btnShuffle" title="Shuffle">&#8652;</button>
+        <button type="button" class="icon-btn sm" id="btnPrevTrack" title="Previous">&#9198;</button>
+        <button type="button" class="play-circle" id="btnPlayPause" title="Play / Pause">&#9654;</button>
+        <button type="button" class="icon-btn sm" id="btnNextTrack" title="Next">&#9197;</button>
+        <button type="button" class="icon-btn sm" id="btnRepeat" title="Repeat mode">&#8635;</button>
+      </div>
+      <div class="music-progress">
+        <span id="musicCurrentTime">0:00</span>
+        <input type="range" id="musicSeek" min="0" max="100" step="0.1" value="0" aria-label="Audio seek" />
+        <span id="musicDuration">0:00</span>
+      </div>
+    </div>
+
+    <div class="music-right">
+      <button type="button" class="icon-btn sm" id="btnMuteAudio" title="Mute">&#128266;</button>
+      <input type="range" id="musicVolume" min="0" max="1" step="0.05" value="0.9" aria-label="Volume" />
+      <button type="button" class="btn btn-ghost btn-sm" id="btnToggleQueue">Queue</button>
+      <button type="button" class="icon-btn sm" id="btnCloseMusic" title="Close player">&#10005;</button>
+    </div>
+  </div>
+
+  <!-- Audio Queue Drawer -->
+  <div class="queue-drawer" id="queueDrawer" hidden>
+    <div class="panel-header queue-header">
+      <h4>Up Next (<span id="queueCount">0</span>)</h4>
+      <div class="btn-group">
+        <button type="button" class="link-btn" id="btnClearQueue">Clear</button>
+        <button type="button" class="icon-btn sm" id="btnCloseQueue" aria-label="Close queue">&#10005;</button>
+      </div>
+    </div>
+    <div id="queueList" class="queue-list"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
